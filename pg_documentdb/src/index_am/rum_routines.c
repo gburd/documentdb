@@ -412,6 +412,18 @@ GetRumIndexHandler(PG_FUNCTION_ARGS)
 	indexRoutine->aminsert = extension_ruminsert;
 	indexRoutine->amcanreturn = NULL;
 
+#ifdef DOCUMENTDB_HAVE_AMSUBATTRREADS
+
+	/*
+	 * Only answer for a RUM library that can also answer amcomparedatums:
+	 * the server asks that when a document changes at an indexed path.
+	 */
+	if (indexRoutine->amcomparedatums != NULL)
+	{
+		indexRoutine->amsubattrreads = DocumentDBRumSubattrReads;
+	}
+#endif
+
 	return indexRoutine;
 }
 

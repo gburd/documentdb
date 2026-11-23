@@ -388,6 +388,18 @@ documentdb_extended_rumhandler(PG_FUNCTION_ARGS)
 	amroutine->ambuild = extension_documentdb_extended_rumbuild;
 	amroutine->aminsert = extension_documentdb_extended_ruminsert;
 	amroutine->amcostestimate = extension_documentdb_extended_rumcostestimate;
+
+#ifdef DOCUMENTDB_HAVE_AMSUBATTRREADS
+
+	/*
+	 * Say which document paths an index reads, as documentdb's own RUM
+	 * handler does: only with a core that can also compare entries.
+	 */
+	if (amroutine->amcomparedatums != NULL)
+	{
+		amroutine->amsubattrreads = DocumentDBRumSubattrReads;
+	}
+#endif
 	PG_RETURN_POINTER(amroutine);
 }
 

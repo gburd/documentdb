@@ -26,6 +26,11 @@ endif
 ifneq ($(shell grep -l SupportRequestSubattr $(PG_SERVER_INCLUDEDIR)/nodes/supportnodes.h 2>/dev/null),)
 override CPPFLAGS += -DDOCUMENTDB_HAVE_SUBATTR_SUPPORT
 endif
+#   amsubattrreads: an index AM callback that says which parts of a stored
+#     value an index's entries are made from.
+ifneq ($(shell grep -l amsubattrreads_function $(PG_SERVER_INCLUDEDIR)/access/amapi.h 2>/dev/null),)
+override CPPFLAGS += -DDOCUMENTDB_HAVE_AMSUBATTRREADS
+endif
 
 # PostgreSQL 20's headers use C23 typeof_unqual when the server's compiler
 # had it.  The extension builds as gnu99, where only the GNU spelling exists.

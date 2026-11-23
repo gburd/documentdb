@@ -1,6 +1,6 @@
 SET search_path TO documentdb_api_catalog, documentdb_core, public;
-SET documentdb.next_collection_id TO 3200;
-SET documentdb.next_collection_index_id TO 3200;
+SET documentdb.next_collection_id TO 33050;
+SET documentdb.next_collection_index_id TO 33050;
 
 -- Updates that leave the terms of every index on a collection unchanged can
 -- be heap-only (HOT) when the server lets index access methods compare the
@@ -126,6 +126,61 @@ SELECT document FROM bson_aggregation_count('hot_db', '{ "count": "hot_upd", "qu
 RESET enable_indexscan; RESET enable_bitmapscan;
 
 SELECT documentdb_api.drop_collection('hot_db', 'hot_upd');
+
+-- Documents written back whole that differ only in ways the indexes must
+-- still tell apart: the same value stored differently (1.0 and 1.00 are
+-- equal decimals with different bytes), a key with a dot in its name that
+-- spells an indexed path, a repeated key, and an indexed path under an
+-- array.  The server may skip extracting terms for paths that read the same
+-- byte for byte (amsubattrreads), so every query must still agree with a
+-- sequential scan after these.
+SELECT documentdb_api.create_collection('hot_db', 'hot_parts');
+SELECT documentdb_api_internal.create_indexes_non_concurrently('hot_db',
+  '{ "createIndexes": "hot_parts", "indexes": [
+     { "key": { "p.q": 1 }, "name": "p_q_1" },
+     { "key": { "d": 1 }, "name": "d_1" },
+     { "key": { "r.s": 1, "t": 1 }, "name": "r_s_1_t_1", "enableCompositeTerm": true } ] }', TRUE);
+SELECT documentdb_api.insert_one('hot_db', 'hot_parts',
+  '{ "_id": 1, "p": { "q": 1, "z": 1 }, "d": { "$numberDecimal": "1.0" }, "r": [ { "s": 1 } ], "t": 1 }');
+SELECT documentdb_api.insert_one('hot_db', 'hot_parts',
+  '{ "_id": 2, "p": { "q": 2 }, "d": 2, "r": { "s": 2 }, "t": 2 }');
+-- an unindexed member of an indexed path's parent
+SELECT documentdb_api.update('hot_db', '{ "update": "hot_parts", "updates": [
+  { "q": { "_id": 1 }, "u": { "$set": { "p.z": 2 } } } ] }');
+-- the same decimal, stored with another exponent
+SELECT documentdb_api.update('hot_db', '{ "update": "hot_parts", "updates": [
+  { "q": { "_id": 1 }, "u": { "$set": { "d": { "$numberDecimal": "1.00" } } } } ] }');
+-- an indexed path under an array element
+SELECT documentdb_api.update('hot_db', '{ "update": "hot_parts", "updates": [
+  { "q": { "_id": 1 }, "u": { "$set": { "r.0.s": 3 } } } ] }');
+-- a document changes shape at an indexed path's parent
+SELECT documentdb_api.update('hot_db', '{ "update": "hot_parts", "updates": [
+  { "q": { "_id": 2 }, "u": { "$set": { "p": [ { "q": 2 }, { "q": 5 } ] } } } ] }');
+SET documentdb.forceDisableSeqScan TO on;
+SELECT document FROM bson_aggregation_count('hot_db', '{ "count": "hot_parts", "query": { "p.q": 5 } }');
+RESET documentdb.forceDisableSeqScan;
+SET enable_indexscan TO off; SET enable_bitmapscan TO off;
+SELECT document FROM bson_aggregation_count('hot_db', '{ "count": "hot_parts", "query": { "p.q": 5 } }');
+RESET enable_indexscan; RESET enable_bitmapscan;
+SET documentdb.forceDisableSeqScan TO on;
+SELECT document FROM bson_aggregation_count('hot_db', '{ "count": "hot_parts", "query": { "d": { "$numberDecimal": "1.00" } } }');
+RESET documentdb.forceDisableSeqScan;
+SET enable_indexscan TO off; SET enable_bitmapscan TO off;
+SELECT document FROM bson_aggregation_count('hot_db', '{ "count": "hot_parts", "query": { "d": { "$numberDecimal": "1.00" } } }');
+RESET enable_indexscan; RESET enable_bitmapscan;
+SET documentdb.forceDisableSeqScan TO on;
+SELECT document FROM bson_aggregation_count('hot_db', '{ "count": "hot_parts", "query": { "r.s": 3, "t": 1 } }');
+RESET documentdb.forceDisableSeqScan;
+SET enable_indexscan TO off; SET enable_bitmapscan TO off;
+SELECT document FROM bson_aggregation_count('hot_db', '{ "count": "hot_parts", "query": { "r.s": 3, "t": 1 } }');
+RESET enable_indexscan; RESET enable_bitmapscan;
+SET documentdb.forceDisableSeqScan TO on;
+SELECT document FROM bson_aggregation_count('hot_db', '{ "count": "hot_parts", "query": { "r.s": 1 } }');
+RESET documentdb.forceDisableSeqScan;
+SET enable_indexscan TO off; SET enable_bitmapscan TO off;
+SELECT document FROM bson_aggregation_count('hot_db', '{ "count": "hot_parts", "query": { "r.s": 1 } }');
+RESET enable_indexscan; RESET enable_bitmapscan;
+SELECT documentdb_api.drop_collection('hot_db', 'hot_parts');
 
 -- A unique index is an exclusion constraint, and same index entries do not
 -- mean the same constraint result: the constraint compares the documents'

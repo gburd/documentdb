@@ -72,4 +72,10 @@ void DocumentDBRumSkipTidsForCurrentEntry(IndexScanDesc scan, PGFunction
 bool DocumentDBRumSkipTidsForCurrentEntryWithSkipScan(IndexScanDesc scan, PGFunction
 													  skipTidsFunc, ItemPointer
 													  userContinuationState);
+
+#ifdef DOCUMENTDB_HAVE_AMSUBATTRREADS
+#include <nodes/supportnodes.h>
+bool DocumentDBRumSubattrReads(Relation index, int attnum, List **paths,
+							   SubattrCompareFunc *compare);
+#endif
 #endif
