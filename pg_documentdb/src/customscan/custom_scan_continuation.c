@@ -249,7 +249,7 @@ static void PostProcessSlot(ExtensionScanState *extensionScanState, TupleTableSl
 static void CopyNodeInputContinuation(ExtensibleNode *target_node, const
 									  ExtensibleNode *source_node);
 static void OutInputContinuation(StringInfo str, const struct ExtensibleNode *raw_node);
-static void ReadCustomScanContinuationExtensionScanNode(struct ExtensibleNode *node);
+static void ReadCustomScanContinuationExtensionScanNode(DOCUMENTDB_NODE_READ_ARGS);
 static bool EqualUnsupportedExtensionScanNode(const struct ExtensibleNode *a,
 											  const struct ExtensibleNode *b);
 static Node * ReplaceCursorParamValuesMutator(Node *node, ParamListInfo boundParams);
@@ -2478,7 +2478,7 @@ OutInputContinuation(StringInfo str, const struct ExtensibleNode *raw_node)
  * Function for reading DocumentDBApiScan node inverse of Out
  */
 static void
-ReadCustomScanContinuationExtensionScanNode(struct ExtensibleNode *node)
+ReadCustomScanContinuationExtensionScanNode(DOCUMENTDB_NODE_READ_ARGS)
 {
 	const char *token;
 	char *continuationStr;

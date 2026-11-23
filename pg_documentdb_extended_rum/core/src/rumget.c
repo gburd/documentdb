@@ -1483,8 +1483,13 @@ IndexBuildTupleDynamic(TupleDesc tupleDescriptor,
 	}
 
 	hoff = IndexInfoFindDataOffset(infomask);
+#if PG_VERSION_NUM >= 200000
+	data_size = heap_compute_data_size(tupleDescriptor,
+									   values, isnull, false);
+#else
 	data_size = heap_compute_data_size(tupleDescriptor,
 									   values, isnull);
+#endif
 	size = hoff + data_size;
 	size = MAXALIGN(size);      /* be conservative */
 

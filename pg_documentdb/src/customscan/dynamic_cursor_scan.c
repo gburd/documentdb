@@ -201,7 +201,7 @@ static void CopyNodeDynamicCursorContinuation(ExtensibleNode *target_node, const
 											  ExtensibleNode *source_node);
 static void OutDynamicCursorInputContinuation(StringInfo str, const struct
 											  ExtensibleNode *raw_node);
-static void ReadDynamicCursorInputContinuation(struct ExtensibleNode *node);
+static void ReadDynamicCursorInputContinuation(DOCUMENTDB_NODE_READ_ARGS);
 static bool EqualUnsupportedExtensionCursorScanNode(const struct ExtensibleNode *a,
 													const struct ExtensibleNode *b);
 static TupleTableSlot * ExtensionCursorScanNextWithContinuation(CustomScanState *node);
@@ -2182,7 +2182,7 @@ OutDynamicCursorInputContinuation(StringInfo str, const struct ExtensibleNode *r
  * Function for reading DocumentDBApiScan node inverse of Out
  */
 static void
-ReadDynamicCursorInputContinuation(struct ExtensibleNode *node)
+ReadDynamicCursorInputContinuation(DOCUMENTDB_NODE_READ_ARGS)
 {
 	const char *continuationHex = NULL;
 	const char *dedupStateHex = NULL;

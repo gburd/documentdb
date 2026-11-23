@@ -126,7 +126,7 @@ static void ExtensionQueryScanExplainCustomScan(CustomScanState *node, List *anc
 static void CopyNodeInputQueryState(ExtensibleNode *target_node, const
 									ExtensibleNode *source_node);
 static void OutInputQueryScanNode(StringInfo str, const struct ExtensibleNode *raw_node);
-static void ReadUnsupportedExtensionQueryScanNode(struct ExtensibleNode *node);
+static void ReadUnsupportedExtensionQueryScanNode(DOCUMENTDB_NODE_READ_ARGS);
 static bool EqualUnsupportedExtensionQueryScanNode(const struct ExtensibleNode *a,
 												   const struct ExtensibleNode *b);
 static List * AddCustomPathCore(List *pathList, InputQueryState *queryState);
@@ -1034,7 +1034,7 @@ OutInputQueryScanNode(StringInfo str, const struct ExtensibleNode *raw_node)
  * Function for reading DocumentDBApiQueryScan node (unsupported)
  */
 static void
-ReadUnsupportedExtensionQueryScanNode(struct ExtensibleNode *node)
+ReadUnsupportedExtensionQueryScanNode(DOCUMENTDB_NODE_READ_ARGS)
 {
 	ereport(ERROR, (errmsg("Read for node type CustomQueryScan not implemented")));
 }

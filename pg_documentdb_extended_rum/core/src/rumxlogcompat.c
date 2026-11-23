@@ -123,8 +123,13 @@ RumLogReusePage(Relation index, Buffer buf)
 }
 
 
-#if PG_VERSION_NUM >= 200000
-#error "rumxlogcompat.c is not expected to be compiled for PG 20 or later"
+/*
+ * The GIN and nbtree record formats used here are unchanged in PostgreSQL 20
+ * (checked against the tree as of its first development cycle).  Recheck
+ * them before allowing the next major version.
+ */
+#if PG_VERSION_NUM >= 210000
+#error "rumxlogcompat.c is not expected to be compiled for PG 21 or later"
 #endif
 
 

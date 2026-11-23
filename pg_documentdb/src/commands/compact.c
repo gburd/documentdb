@@ -360,7 +360,12 @@ ValidateCompactAccess(MongoCollection *collection, CompactMode mode)
 		options |= VACOPT_FULL;
 	}
 	bool userCanVacuum = false;
-#if PG_VERSION_NUM >= 170000
+#if PG_VERSION_NUM >= 200000
+
+	/* No lock is held on the collection here, so it may be dropped meanwhile. */
+	userCanVacuum = vacuum_is_permitted_for_relation(collection->relationId,
+													 classForm, options, true);
+#elif PG_VERSION_NUM >= 170000
 	userCanVacuum = vacuum_is_permitted_for_relation(collection->relationId,
 													 classForm, options);
 #else

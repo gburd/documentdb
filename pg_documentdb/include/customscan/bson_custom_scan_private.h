@@ -12,6 +12,18 @@
 #define BSON_CUSTOM_SCAN_PRIVATE_H
 #include <nodes/readfuncs.h>
 
+/*
+ * PostgreSQL 20 passes the deserializer's state to nodeRead callbacks and
+ * pg_strtok() instead of keeping it in a global (9673a0aa92f).
+ */
+#if PG_VERSION_NUM >= 200000
+#define DOCUMENTDB_NODE_READ_ARGS ReadNodeContext *ctx, struct ExtensibleNode *node
+#define DOCUMENTDB_PG_STRTOK(length) pg_strtok(ctx, (length))
+#else
+#define DOCUMENTDB_NODE_READ_ARGS struct ExtensibleNode *node
+#define DOCUMENTDB_PG_STRTOK(length) pg_strtok(length)
+#endif
+
 
 /* These macros are copied from Postgres for I/O of custom nodes */
 #define nullable_string(token, length) \
@@ -25,8 +37,8 @@
 #define WRITE_OID_FIELD(fldname) \
 	appendStringInfo(str, " :" CppAsString(fldname) " %u", node->fldname)
 #define READ_OID_FIELD(fldname) \
-	token = pg_strtok(&length);     /* skip :fldname */ \
-	token = pg_strtok(&length);     /* Retrieve specified field value */ \
+	token = DOCUMENTDB_PG_STRTOK(&length);     /* skip :fldname */ \
+	token = DOCUMENTDB_PG_STRTOK(&length);     /* Retrieve specified field value */ \
 	local_node->fldname = atooid(token)
 
 /* String fields */
@@ -39,13 +51,13 @@
 	 outToken(str, node->fldname))
 
 #define READ_STRING_FIELD(fldname) \
-	token = pg_strtok(&length);     /* skip :fldname */ \
-	token = pg_strtok(&length);     /* Retrieve specified field value */ \
+	token = DOCUMENTDB_PG_STRTOK(&length);     /* skip :fldname */ \
+	token = DOCUMENTDB_PG_STRTOK(&length);     /* Retrieve specified field value */ \
 	local_node->fldname = nullable_string(token, length)
 
 #define READ_STRING_FIELD_VALUE(fldValue) \
-	token = pg_strtok(&length);     /* skip :fldname */ \
-	token = pg_strtok(&length);     /* Retrieve specified field value */ \
+	token = DOCUMENTDB_PG_STRTOK(&length);     /* skip :fldname */ \
+	token = DOCUMENTDB_PG_STRTOK(&length);     /* Retrieve specified field value */ \
 	fldValue = nullable_string(token, length)
 
 /* Bool fields */
@@ -54,32 +66,32 @@
 					 booltostr(node->fldname))
 
 #define READ_BOOL_FIELD(fldname) \
-	token = pg_strtok(&length);     /* skip :fldname */ \
-	token = pg_strtok(&length);     /* Retrieve specified field value */ \
+	token = DOCUMENTDB_PG_STRTOK(&length);     /* skip :fldname */ \
+	token = DOCUMENTDB_PG_STRTOK(&length);     /* Retrieve specified field value */ \
 	local_node->fldname = strtobool(token)
 
 /* uint64 fields */
 #define WRITE_UINT64_FIELD(fldname) \
 	appendStringInfo(str, " :" CppAsString(fldname) " %lu", node->fldname)
 #define READ_UINT64_FIELD(fldname) \
-	token = pg_strtok(&length);     /* skip :fldname */ \
-	token = pg_strtok(&length);     /* Retrieve specified field value */ \
+	token = DOCUMENTDB_PG_STRTOK(&length);     /* skip :fldname */ \
+	token = DOCUMENTDB_PG_STRTOK(&length);     /* Retrieve specified field value */ \
 	local_node->fldname = strtoull(token, NULL, 10)
 
 /* int32 fields */
 #define WRITE_INT32_FIELD(fldname) \
 	appendStringInfo(str, " :" CppAsString(fldname) " %d", node->fldname)
 #define READ_INT32_FIELD(fldname) \
-	token = pg_strtok(&length);     /* skip :fldname */ \
-	token = pg_strtok(&length);     /* Retrieve specified field value */ \
+	token = DOCUMENTDB_PG_STRTOK(&length);     /* skip :fldname */ \
+	token = DOCUMENTDB_PG_STRTOK(&length);     /* Retrieve specified field value */ \
 	local_node->fldname = strtol(token, NULL, 10)
 
 /* double fields */
 #define WRITE_FLOAT_FIELD(fldname) \
 	appendStringInfo(str, " :" CppAsString(fldname) " %.17g", node->fldname)
 #define READ_FLOAT_FIELD(fldname) \
-	token = pg_strtok(&length);     /* skip :fldname */ \
-	token = pg_strtok(&length);     /* Retrieve specified field value */ \
+	token = DOCUMENTDB_PG_STRTOK(&length);     /* skip :fldname */ \
+	token = DOCUMENTDB_PG_STRTOK(&length);     /* Retrieve specified field value */ \
 	local_node->fldname = strtod(token, NULL)
 
 

@@ -27,6 +27,7 @@
 #include <utils/lsyscache.h>
 #include <access/heaptoast.h>
 #include <access/toast_internals.h>
+#include <access/toast_compression.h>
 
 #include "access/xact.h"
 #include "executor/spi.h"

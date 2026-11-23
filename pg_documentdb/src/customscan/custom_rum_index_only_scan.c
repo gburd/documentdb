@@ -114,7 +114,7 @@ static void CopyNodeRumIndexOnlyInputState(ExtensibleNode *target_node, const
 										   ExtensibleNode *source_node);
 static void OutRumIndexOnlyInputNode(StringInfo str, const struct
 									 ExtensibleNode *raw_node);
-static void ReadUnsupportedRumIndexOnlyInputNode(struct ExtensibleNode *node);
+static void ReadUnsupportedRumIndexOnlyInputNode(DOCUMENTDB_NODE_READ_ARGS);
 static bool EqualUnsupportedRumIndexOnlyInputNode(const struct ExtensibleNode *a,
 												  const struct ExtensibleNode *b);
 static TupleTableSlot * RumIndexOnlyScanNext(CustomScanState *node);
@@ -734,7 +734,7 @@ OutRumIndexOnlyInputNode(StringInfo str, const struct ExtensibleNode *raw_node)
  * Function for reading the RumIndexOnlyInputState node.
  */
 static void
-ReadUnsupportedRumIndexOnlyInputNode(struct ExtensibleNode *node)
+ReadUnsupportedRumIndexOnlyInputNode(DOCUMENTDB_NODE_READ_ARGS)
 {
 	const char *token;
 	int length;

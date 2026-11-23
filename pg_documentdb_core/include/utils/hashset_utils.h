@@ -11,6 +11,11 @@
 #include <common/hashfn.h>
 #include <utils/hsearch.h>
 
+/* PostgreSQL 20 renamed pg_attribute_always_inline (1c4b1de8885) */
+#ifndef pg_attribute_always_inline
+#define pg_attribute_always_inline pg_always_inline
+#endif
+
 #ifndef PG_BSONELEMENT_HASHSET_H
 #define PG_BSONELEMENT_HASHSET_H
 

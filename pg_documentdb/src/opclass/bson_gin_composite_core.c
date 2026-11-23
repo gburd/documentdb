@@ -3213,8 +3213,11 @@ AddSingleBoundaryForDollarNotIn(int32_t indexAttribute, const char *wildcardPath
 	}
 	else
 	{
+#if PG_VERSION_NUM < 200000
+
 		/* Freeze the htab so nothing can write more items to it. */
 		hash_freeze(regularValuesHash);
+#endif
 
 		/* add the index check function and it's arguments. */
 		NotInRecheckData *recheckData = palloc(sizeof(NotInRecheckData));

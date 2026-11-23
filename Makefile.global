@@ -27,6 +27,18 @@ ifneq ($(shell grep -l SupportRequestSubattr $(PG_SERVER_INCLUDEDIR)/nodes/suppo
 override CPPFLAGS += -DDOCUMENTDB_HAVE_SUBATTR_SUPPORT
 endif
 
+# PostgreSQL 20's headers use C23 typeof_unqual when the server's compiler
+# had it.  The extension builds as gnu99, where only the GNU spelling exists.
+ifneq ($(shell grep -l '^\#define HAVE_TYPEOF_UNQUAL 1' $(PG_SERVER_INCLUDEDIR)/pg_config.h 2>/dev/null),)
+override CPPFLAGS += -Dtypeof_unqual=__typeof_unqual__
+endif
+
+# PostgreSQL 20 builds with -Wshadow=local and passes it on through PGXS.
+# This tree has not been cleaned up for it; keep it a warning.
+ifneq ($(findstring -Wshadow=local,$(shell $(PG_CONFIG) --cflags)),)
+override CFLAGS += -Wno-error=shadow=local
+endif
+
 ifeq ($(ALLOW_DEFAULT_VISIBILITY),yes)
 override LDFLAGS_SL += -fvisibility=default
 override CFLAGS += -fvisibility=default

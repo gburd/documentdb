@@ -25,6 +25,9 @@
 #include <parser/parsetree.h>
 #include <executor/executor.h>
 #include <access/genam.h>
+#if PG_VERSION_NUM >= 200000
+#include <access/tableam.h>
+#endif
 #include <access/relscan.h>
 #include <access/visibilitymap.h>
 #include <catalog/pg_am.h>
@@ -78,7 +81,7 @@ static bool EqualReservoirSampleInputState(const ExtensibleNode *a,
 										   const ExtensibleNode *b);
 static void OutReservoirSampleInputState(StringInfo str,
 										 const ExtensibleNode *raw_node);
-static void ReadReservoirSampleInputState(ExtensibleNode *node);
+static void ReadReservoirSampleInputState(DOCUMENTDB_NODE_READ_ARGS);
 
 
 /* --------------------------------------------------------- */
@@ -515,6 +518,33 @@ TrySkipHeapEntry(ReservoirSampleState *state, Snapshot snapshot, bool *isVisible
 	}
 #endif
 
+#if PG_VERSION_NUM >= 200000
+
+	/*
+	 * PostgreSQL 20 replaced index_getnext_tid() and index_fetch_heap() with
+	 * table_index_getnext_slot(), which returns only visible rows: a dead
+	 * entry is skipped inside the table AM, so it is not counted, as below.
+	 * The table AM also owns the visibility map, so there is no fast path
+	 * that avoids the heap read.
+	 */
+	if (!table_index_getnext_slot(scanDesc, direction,
+								  indexState->ss.ss_ScanTupleSlot))
+	{
+		return false;
+	}
+	state->sampleRowsSkipped++;
+	state->sampleHeapFetches++;
+
+	bool visibleRow = true;
+	if (scanDesc->xs_recheck)
+	{
+		ExprContext *econtext = indexState->ss.ps.ps_ExprContext;
+		econtext->ecxt_scantuple = indexState->ss.ss_ScanTupleSlot;
+		visibleRow = ExecQualAndReset(indexState->indexqualorig, econtext);
+	}
+	*isVisible = visibleRow;
+	return true;
+#else
 	ItemPointer tid = index_getnext_tid(scanDesc, direction);
 	if (tid == NULL)
 	{
@@ -562,6 +592,7 @@ TrySkipHeapEntry(ReservoirSampleState *state, Snapshot snapshot, bool *isVisible
 
 	*isVisible = visible;
 	return true;
+#endif
 }
 
 
@@ -1010,7 +1041,7 @@ OutReservoirSampleInputState(StringInfo str, const struct ExtensibleNode *raw_no
 
 /* Deserializes the input state written by OutReservoirSampleInputState. */
 static void
-ReadReservoirSampleInputState(struct ExtensibleNode *node)
+ReadReservoirSampleInputState(DOCUMENTDB_NODE_READ_ARGS)
 {
 	/* token and length are referenced by the READ_*_FIELD macros below */
 	const char *token;
